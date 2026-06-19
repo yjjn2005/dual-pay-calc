@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대표이사 보수 역산 계산기</title>
+<style>
+:root{
+  --navy:#0D1B2A;--gold:#C9A84C;--gold-lt:#F5E6C3;
+  --ad:#0D47A1;--al:#DDEEFF;--ap:#F0F6FF;
+  --bd:#1B5E20;--bl:#CCEEDD;--bp:#F0FAF2;
+  --td:#4A148C;--tl:#F3E5F5;
+  --red:#C62828;--ora:#E65100;
+  --g1:#F8F9FA;--g2:#6C757D;--bk:#212529;
+  --sh:0 2px 12px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'맑은 고딕','Malgun Gothic',sans-serif;background:#0a0f1a;color:var(--bk);min-height:100vh}
+
+/* ── 헤더 ── */
+header{background:linear-gradient(135deg,var(--navy) 0%,#1a2f4a 100%);
+  padding:28px 24px 22px;text-align:center;border-bottom:3px solid var(--gold)}
+header h1{color:var(--gold);font-size:22px;font-weight:700;margin-bottom:4px}
+header p{color:#90A4AE;font-size:12px}
+
+.wrap{max-width:1060px;margin:0 auto;padding:24px 16px}
+
+/* ── 입력 패널 ── */
+.inp-panel{background:linear-gradient(135deg,var(--navy) 0%,#1a2f4a 100%);
+  border:1px solid var(--gold);border-radius:14px;padding:22px 28px;margin-bottom:24px;
+  box-shadow:0 0 32px rgba(201,168,76,.08)}
+.inp-panel h2{color:var(--gold);font-size:14px;font-weight:700;margin-bottom:16px}
+.inp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.ig{display:flex;flex-direction:column;gap:5px}
+.ig label{color:#90A4AE;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.ig input{background:#0a1628;border:1.5px solid #2a3f5a;border-radius:8px;padding:9px 13px;
+  color:var(--gold);font-size:14px;font-weight:700;font-family:inherit;width:100%;
+  transition:border-color .2s,box-shadow .2s}
+.ig input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.15)}
+.calc-btn{margin-top:18px;background:linear-gradient(135deg,var(--gold),#a0801e);
+  color:var(--navy);border:none;border-radius:9px;padding:11px 32px;font-size:14px;
+  font-weight:700;cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .15s;
+  box-shadow:0 4px 14px rgba(201,168,76,.3)}
+.calc-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(201,168,76,.45)}
+
+/* ── 대시보드 테이블 ── */
+.dash-card{background:#fff;border-radius:14px;box-shadow:var(--sh);overflow:hidden;margin-bottom:24px}
+.dash-hdr{display:grid;grid-template-columns:34px 1fr 1fr 1fr;background:var(--navy)}
+.dh-cell{padding:10px 14px;font-size:11px;font-weight:700;color:#fff;text-align:center;
+  border-right:1px solid rgba(255,255,255,.08)}
+.dh-cell.a{background:var(--ad)}.dh-cell.b{background:var(--bd)}.dh-cell.t{background:var(--td)}
+
+.dash-sub{display:grid;grid-template-columns:34px 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+  background:#303030}
+.ds-cell{padding:7px 10px;font-size:10px;font-weight:700;color:#aaa;text-align:right;
+  border-right:1px solid rgba(255,255,255,.05)}
+.ds-cell.lbl{text-align:left;color:#ccc}
+
+.section-hdr{background:var(--navy);color:#fff;font-size:11px;font-weight:700;
+  padding:8px 14px;letter-spacing:.4px}
+.section-hdr.gray{background:#546E7A}
+.section-hdr.brown{background:#5D4037}
+.section-hdr.sum{background:var(--navy);font-size:12px}
+
+.tbl-row{display:grid;grid-template-columns:34px 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+  border-bottom:1px solid #f0f0f0;transition:background .1s}
+.tbl-row:hover{background:#fafafa}
+.tbl-row.even{background:var(--ap)}
+.tbl-row.ded{background:#FFF5F5}
+.tbl-row.dc{background:#FFF8E1}
+.tbl-row.bold-row{background:var(--g1);font-weight:700}
+.tbl-row.verify{background:#E8F5E9}
+.tbl-row.total-row{background:var(--tl)}
+
+.td{padding:9px 10px;font-size:12px;text-align:right;border-right:1px solid #eee}
+.td.lbl{text-align:left;color:var(--g2);font-size:11px}
+.td.grp{text-align:center;font-size:10px;font-weight:700;color:var(--g2);
+  border-right:2px solid #ddd}
+.td.a{color:var(--ad)}.td.b{color:var(--bd)}.td.t{color:var(--td);font-weight:700}
+.td.red{color:var(--red)}.td.ora{color:var(--ora)}
+.td.bold{font-weight:700}
+.td.grn{color:var(--bd);font-weight:700}
+.td.dim{color:#bbb;text-align:center}
+
+/* ── 요약 KPI ── */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:12px;margin-bottom:24px}
+.kpi{background:linear-gradient(135deg,var(--navy),#1a2f4a);border-radius:12px;
+  padding:16px 18px;border:1px solid rgba(255,255,255,.06)}
+.kpi-label{color:#78909C;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.kpi-val{font-size:18px;font-weight:800;margin-top:5px}
+.kpi-val.gold{color:var(--gold)}.kpi-val.a{color:#64B5F6}.kpi-val.b{color:#81C784}
+.kpi-val.red{color:#EF9A9A}.kpi-val.ora{color:#FFCC80}.kpi-val.tot{color:#CE93D8}
+.kpi-sub{color:#37474F;font-size:10px;margin-top:3px}
+
+footer{text-align:center;padding:20px;color:#37474F;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏦 대표이사 보수 역산 계산기</h1>
+  <p>월송앤컴퍼니(주) &amp; 월송티앤씨(주) — 합산 실수령 목표 달성 모델  |  2026년 4대보험 기준</p>
+</header>
+
+<div class="wrap">
+
+<!-- 입력 -->
+<div class="inp-panel">
+  <h2>⚙️ 목표 설정</h2>
+  <div class="inp-grid">
+    <div class="ig"><label>합산 목표 실수령 (연간)</label>
+      <input id="tot" value="2,000,000,000" oninput="fmtMe(this)"></div>
+    <div class="ig"><label>A사 실수령 비율 (%)</label>
+      <input id="ar" type="number" value="45" min="10" max="90"></div>
+    <div class="ig"><label>급여 비율 (%) / 성과급 나머지</label>
+      <input id="sr" type="number" value="80" min="50" max="100"></div>
+    <div class="ig"><label>소득세율 (%)</label>
+      <input id="it" type="number" value="45" min="6" max="45"></div>
+  </div>
+  <button class="calc-btn" onclick="calc()">계산하기 →</button>
+</div>
+
+<!-- KPI -->
+<div class="kpi-row" id="kpiRow"></div>
+
+<!-- 대시보드 테이블 -->
+<div class="dash-card">
+  <!-- 그룹 헤더 -->
+  <div class="dash-hdr">
+    <div class="dh-cell"></div>
+    <div class="dh-cell a">🅐 A사 (월송앤컴퍼니)</div>
+    <div class="dh-cell b">🅑 B사 (월송티앤씨)</div>
+    <div class="dh-cell t">합  산</div>
+  </div>
+  <!-- 컬럼 헤더 (10컬럼) -->
+  <div class="dash-sub">
+    <div class="ds-cell lbl">구분</div>
+    <div class="ds-cell lbl">항  목</div>
+    <div class="ds-cell">급여</div><div class="ds-cell">성과급</div><div class="ds-cell">A합계</div>
+    <div class="ds-cell">급여</div><div class="ds-cell">성과급</div><div class="ds-cell">B합계</div>
+    <div class="ds-cell">A+B</div><div class="ds-cell">월 급여</div>
+  </div>
+  <div id="tableBody"></div>
+</div>
+
+</div>
+<footer>월송앤컴퍼니(주) / 월송티앤씨(주) 대표이사 보수 역산 계산기 © 2026</footer>
+
+<script>
+const W = v => v===null||v==='─'?'─':('₩'+Math.round(v).toLocaleString('ko-KR'));
+const P = v => (Math.round(v*10)/10).toFixed(1)+'%';
+
+function fmtMe(el){
+  const n=parseInt(el.value.replace(/\D/g,''))||0;
+  el.value=n.toLocaleString('ko-KR');
+}
+
+function grossUp(net,IT,LT,HI,LC){
+  const rate=IT+IT*LT+HI+HI*LC;
+  let g=Math.ceil(net/(1-rate));
+  for(let i=0;i<20;i++){
+    const it=Math.floor(g*IT),lt=Math.floor(it*LT);
+    const hi=Math.floor(g*HI),lc=Math.floor(hi*LC);
+    if(g-it-lt-hi-lc>=net)break; g++;
+  }
+  const it=Math.floor(g*IT),lt=Math.floor(it*LT);
+  const hi=Math.floor(g*HI),lc=Math.floor(hi*LC);
+  const ded=it+lt+hi+lc;
+  return{g,ded,net:g-ded,it,lt,hi,lc};
+}
+
+function calc(){
+  const tot=parseInt(document.getElementById('tot').value.replace(/\D/g,''))||2000000000;
+  const ar=parseInt(document.getElementById('ar').value)/100||.45;
+  const sr=parseInt(document.getElementById('sr').value)/100||.80;
+  const IT=parseInt(document.getElementById('it').value)/100||.45;
+  const LT=.10,HI=.03545,LC=.1295;
+  const NPS_CAP=6_370_000,NPS_RATE=.045;
+
+  const AN=Math.round(tot*ar), BN=tot-AN;
+  const ASN=Math.round(AN*sr), ABN=AN-ASN;
+  const BSN=Math.round(BN*sr), BBN=BN-BSN;
+
+  const aS=grossUp(ASN,IT,LT,HI,LC);
+  const aB=grossUp(ABN,IT,LT,HI,LC);
+  const bS=grossUp(BSN,IT,LT,HI,LC);
+  const bB=grossUp(BBN,IT,LT,HI,LC);
+
+  const aDC=Math.floor(aS.g/12*0.1667);
+  const bDC=Math.floor(bS.g/12*0.1667);
+
+  // NPS: 급여만 (성과급은 별도 정산)
+  const aNPS=Math.floor(Math.min(Math.floor(aS.g/12),NPS_CAP)*NPS_RATE)*12;
+  const bNPS=Math.floor(Math.min(Math.floor(bS.g/12),NPS_CAP)*NPS_RATE)*12;
+
+  // 총합
+  const totGross=aS.g+aB.g+bS.g+bB.g;
+  const totNet=aS.net+aB.net+bS.net+bB.net;
+  const totDed=(aS.ded+aB.ded+bS.ded+bB.ded);
+  const totDC=(aDC+bDC)*12;
+  const effRate=(totDed/totGross*100).toFixed(1);
+  const diff=totNet-tot;
+
+  // KPI
+  const kpis=[
+    {l:'목표 합산 실수령',v:W(tot),cls:'tot',s:'연간 기준'},
+    {l:'달성 실수령 (오차)',v:W(totNet),cls:Math.abs(diff)<10?'gold':'red',s:'오차: '+W(diff)},
+    {l:'A사 실수령',v:W(AN),cls:'a',s:`급여 ${W(ASN)} / 성과급 ${W(ABN)}`},
+    {l:'B사 실수령',v:W(BN),cls:'b',s:`급여 ${W(BSN)} / 성과급 ${W(BBN)}`},
+    {l:'법인 세전 합계',v:W(totGross),cls:'a',s:'유효공제율 '+effRate+'%'},
+    {l:'DC 퇴직금 (연간)',v:W(totDC),cls:'ora',s:'법인 추가부담 / 월 '+W(aDC+bDC)},
+  ];
+  document.getElementById('kpiRow').innerHTML=kpis.map(k=>
+    `<div class="kpi"><div class="kpi-label">${k.l}</div>
+     <div class="kpi-val ${k.cls}">${k.v}</div>
+     <div class="kpi-sub">${k.s}</div></div>`).join('');
+
+  // 테이블 섹션
+  const MAS=Math.floor(aS.g/12), MBS=Math.floor(bS.g/12);
+  const MANET=Math.floor(aS.net/12), MBNET=Math.floor(bS.net/12);
+
+  function row(grp,lbl,ad,ae,bg,bh, extra_cls='',grp_cls=''){
+    const af=ad===null&&ae===null?null:(ad||0)+(ae||0);
+    const bi=bg===null&&bh===null?null:(bg||0)+(bh||0);
+    const j=af===null&&bi===null?null:(af||0)+(bi||0);
+    return `<div class="tbl-row ${extra_cls}">
+      <div class="td grp ${grp_cls}">${grp}</div>
+      <div class="td lbl">${lbl}</div>
+      <div class="td a">${ad!==null?W(ad):'─'}</div>
+      <div class="td a">${ae!==null?W(ae):'─'}</div>
+      <div class="td a bold">${af!==null?W(af):'─'}</div>
+      <div class="td b">${bg!==null?W(bg):'─'}</div>
+      <div class="td b">${bh!==null?W(bh):'─'}</div>
+      <div class="td b bold">${bi!==null?W(bi):'─'}</div>
+      <div class="td t">${j!==null?W(j):'─'}</div>
+      <div class="td dim">${grp==='세전'&&lbl.includes('연간')?W(MAS)+' / '+W(MBS):
+                            grp==='세후'&&lbl.includes('연간')?W(MANET)+' / '+W(MBNET):'─'}</div>
+    </div>`;
+  }
+
+  function secHdr(txt, cls=''){
+    return `<div class="section-hdr ${cls}">${txt}</div>`;
+  }
+
+  let html='';
+  // 세전
+  html+=secHdr('▶  세전 지급액  (Gross-up)  —  법인 지급 총액');
+  html+=row('세전','★ 연간 세전 지급액',aS.g,aB.g,bS.g,bB.g,'bold-row');
+  html+=row('','월 급여 세전 (5일)',MAS,null,MBS,null,'even');
+
+  // 세후
+  html+=secHdr('▶  세후 실수령액  (Net)  —  대표이사 수령액');
+  html+=row('세후','★ 연간 실수령액',aS.net,aB.net,bS.net,bB.net,'bold-row');
+  html+=row('','월 급여 실수령 (5일)',MANET,null,MBNET,null,'even');
+
+  // 공제
+  html+=secHdr('▶  공제액  (원천징수 + 4대보험)','gray');
+  html+=row('공제','소득세',aS.it+aS.lt,aB.it+aB.lt,bS.it+bS.lt,bB.it+bB.lt,'ded');
+  html+=row('','건강보험+장기요양',aS.hi+aS.lc,aB.hi+aB.lc,bS.hi+bS.lc,bB.hi+bB.lc,'ded even');
+  html+=row('','국민연금',aNPS,0,bNPS,0,'ded');
+  html+=row('','공제 합계',aS.ded,aB.ded,bS.ded,bB.ded,'bold-row ded');
+
+  // DC
+  html+=secHdr('▶  DC 퇴직금  (법인 추가 부담)','brown');
+  html+=row('퇴직금','월 적립액 (법인부담)',aDC,null,bDC,null,'dc');
+  html+=row('','연간 환산',aDC*12,null,bDC*12,null,'dc even');
+
+  // 최종요약
+  html+=secHdr('★  최종 요약','sum');
+  const sumItems=[
+    ['법인 세전 지급',aS.g+aB.g,bS.g+bB.g,''],
+    ['대표이사 실수령',aS.net+aB.net,bS.net+bB.net,'grn'],
+    ['총 공제액',aS.ded+aB.ded,bS.ded+bB.ded,'red'],
+    ['DC 퇴직금 (연간)',aDC*12,bDC*12,'ora'],
+  ];
+  sumItems.forEach(([lbl,af,bi,cls])=>{
+    const j=af+bi;
+    html+=`<div class="tbl-row total-row">
+      <div class="td grp">요약</div><div class="td lbl" style="font-weight:700">${lbl}</div>
+      <div class="td" colspan="3" style="grid-column:span 3"></div>
+      <div class="td a bold">${W(af)}</div>
+      <div class="td" colspan="2" style="grid-column:span 2"></div>
+      <div class="td b bold">${W(bi)}</div>
+      <div class="td t ${cls}" style="font-size:14px">${W(j)}</div>
+      <div class="td dim">─</div>
+    </div>`;
+  });
+document.getElementById('tableBody').innerHTML=html;
+}
+
+window.addEventListener('DOMContentLoaded',calc);
+</script>
+</body>
+</html>
